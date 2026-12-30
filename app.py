@@ -112,6 +112,10 @@ class Api:
         return core.new_key(name)
 
     @safe
+    def delete_key(self, key_id):
+        core.save("keys.bin", [k for k in core.load("keys.bin", []) if k["id"] != key_id])
+
+    @safe
     def export_key(self, key_id):
         k = next(k for k in core.load("keys.bin", []) if k["id"] == key_id)
         r = self._window.create_file_dialog(webview.SAVE_DIALOG, save_filename="id_ed25519")
