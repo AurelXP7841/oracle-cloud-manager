@@ -1,0 +1,28 @@
+name: Build EXE
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Set version
+        run: Set-Content version.py 'VERSION = "1.0.${{ github.run_number }}"'
+      - name: Build
+        run: pyinstaller --noconfirm --onefile --windowed --name OracleCloudManager --icon assets/icon.ico --add-data "ui;ui" --collect-submodules oci app.py
+      - name: Self-test
+        run: |
+          $p = Start-Process dist/OracleCloudManager.exe -ArgumentList "--selftest" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.${{ github.run_number }}" dist/OracleCloudManager.exe --title "v1.0.${{ github.run_number }}" --generate-notes --target "${{ github.sha }}"
