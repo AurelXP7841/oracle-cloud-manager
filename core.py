@@ -1,5 +1,5 @@
 """Logique Oracle Cloud (aucune interface ici)."""
-import base64, configparser, ctypes, hashlib, json, os, random, sys, threading, time, uuid
+import base64, configparser, ctypes, hashlib, ipaddress, json, os, random, sys, threading, time, uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -185,25 +185,42 @@ class Cloud:
             raise ValueError(tr("Disk: {d} GB already used out of 200 free GB.", d=u['disk']))
 
     def subnet(self):
-        """Réutilise ou crée le réseau avec accès Internet, pour que chaque machine ait une IP publique."""
+        """Réseau avec accès Internet. Réutilise celui du compte si la limite de réseaux est atteinte."""
         m = oci.core.models
-        vcns = [v for v in self._all(self.net.list_vcns, self.root) if v.display_name == "ocm-vcn"]
-        vcn = vcns[0] if vcns else self.net.create_vcn(m.CreateVcnDetails(
-            compartment_id=self.root, display_name="ocm-vcn", cidr_blocks=["10.77.0.0/16"])).data
+        vcns = self._all(self.net.list_vcns, self.root)
+        vcn = next((v for v in vcns if v.display_name == "ocm-vcn"), None)
+        if not vcn:
+            try:
+                vcn = self.net.create_vcn(m.CreateVcnDetails(
+                    compartment_id=self.root, display_name="ocm-vcn", cidr_blocks=["10.77.0.0/16"])).data
+            except oci.exceptions.ServiceError as e:
+                if "vcn-count" not in str(e.message):
+                    raise
+                if not vcns:
+                    raise ValueError(tr("Network limit reached and no network found in the main compartment. "
+                                        "Delete an unused VCN in the Oracle console."))
+                # de préférence un réseau qui a déjà un sous-réseau public
+                vcn = next((v for v in vcns if self._public_subnet(v.id)), vcns[0])
         self._wait(self.net.get_vcn, vcn.id)
+        sub = self._public_subnet(vcn.id)
+        if not sub:
+            block = list(ipaddress.ip_network(vcn.cidr_blocks[0]).subnets(new_prefix=24))[-1]
+            sub = self.net.create_subnet(m.CreateSubnetDetails(
+                compartment_id=self.root, vcn_id=vcn.id, cidr_block=str(block), display_name="ocm-subnet")).data
+        self._wait(self.net.get_subnet, sub.id)
         gws = self.net.list_internet_gateways(self.root, vcn_id=vcn.id).data
         gw = gws[0] if gws else self.net.create_internet_gateway(m.CreateInternetGatewayDetails(
             compartment_id=self.root, vcn_id=vcn.id, is_enabled=True, display_name="ocm-gw")).data
         self._wait(self.net.get_internet_gateway, gw.id)
-        rt = self.net.get_route_table(vcn.default_route_table_id).data
+        rt = self.net.get_route_table(sub.route_table_id).data
         if not any(r.destination == "0.0.0.0/0" for r in rt.route_rules):
             rule = m.RouteRule(destination="0.0.0.0/0", destination_type="CIDR_BLOCK", network_entity_id=gw.id)
             self.net.update_route_table(rt.id, m.UpdateRouteTableDetails(route_rules=rt.route_rules + [rule]))
-        subs = self.net.list_subnets(self.root, vcn_id=vcn.id).data
-        sub = subs[0] if subs else self.net.create_subnet(m.CreateSubnetDetails(
-            compartment_id=self.root, vcn_id=vcn.id, cidr_block="10.77.1.0/24", display_name="ocm-subnet")).data
-        self._wait(self.net.get_subnet, sub.id)
         return sub.id
+
+    def _public_subnet(self, vcn_id):
+        return next((s for s in self.net.list_subnets(self.root, vcn_id=vcn_id).data
+                     if not s.prohibit_public_ip_on_vnic and not s.availability_domain), None)
 
     def _wait(self, get, ocid):
         for _ in range(60):

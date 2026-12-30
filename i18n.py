@@ -3,6 +3,7 @@ LANGS = ("en", "fr", "es", "de")
 current = "en"
 
 TEXT = {
+ "Network limit reached and no network found in the main compartment. Delete an unused VCN in the Oracle console.": ("Limite de réseaux atteinte et aucun réseau trouvé dans le compartiment principal. Supprimez un VCN inutilisé dans la console Oracle.", "Límite de redes alcanzado y no hay ninguna en el compartimento principal. Elimina una VCN sin uso en la consola de Oracle.", "Netzwerklimit erreicht und kein Netzwerk im Hauptbereich gefunden. Lösche ein ungenutztes VCN in der Oracle-Konsole."),
  "This configuration belongs to another key. Paste the public key shown here into Oracle, then copy the new preview.": ("Cette configuration correspond à une autre clé. Collez dans Oracle la clé publique affichée ici, puis recopiez le nouvel aperçu.", "Esta configuración pertenece a otra clave. Pega en Oracle la clave pública que ves aquí y copia la nueva vista previa.", "Diese Konfiguration gehört zu einem anderen Schlüssel. Füge den hier angezeigten öffentlichen Schlüssel bei Oracle ein und kopiere die neue Vorschau."),
  "Sorry, it looks like there is no capacity left.": (
   "Désolé, mais il nous semble qu'il n'y en a plus.",
