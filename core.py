@@ -1,11 +1,11 @@
 """Logique Oracle Cloud (aucune interface ici)."""
-import base64, configparser, ctypes, json, os, random, sys, threading, time, uuid
+import base64, configparser, ctypes, hashlib, json, os, random, sys, threading, time, uuid
 from datetime import datetime
 from pathlib import Path
 
 import oci
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ed25519
+from cryptography.hazmat.primitives.asymmetric import ed25519, rsa
 
 from i18n import tr
 
@@ -66,6 +66,25 @@ def new_key(name):
     return entry
 
 
+def api_key():
+    """Clé d'API Oracle créée par l'application (réutilisée tant qu'elle existe)."""
+    saved = load("apikey.bin", None)
+    if not saved:
+        k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        saved = {"private": k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                            serialization.NoEncryption()).decode(),
+                 "public": k.public_key().public_bytes(serialization.Encoding.PEM,
+                                                       serialization.PublicFormat.SubjectPublicKeyInfo).decode()}
+        save("apikey.bin", saved)
+    return saved
+
+
+def fingerprint(pem):
+    pub = serialization.load_pem_private_key(pem.encode(), None).public_key()
+    der = pub.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    return hashlib.md5(der, usedforsecurity=False).hexdigest()
+
+
 def parse_config(text, pem):
     """Lit l'aperçu de configuration affiché par la console Oracle."""
     text = text.strip()
@@ -80,6 +99,8 @@ def parse_config(text, pem):
     if "PRIVATE KEY" not in pem:
         raise ValueError(tr("The selected .pem file is not a private key"))
     cfg = {k: sec[k].split("#")[0].strip() for k in ("user", "fingerprint", "tenancy", "region")}
+    if fingerprint(pem) != cfg["fingerprint"].replace(":", "").lower():
+        raise ValueError(tr("This configuration belongs to another key. Paste the public key shown here into Oracle, then copy the new preview."))
     cfg["key_content"] = pem
     return cfg
 

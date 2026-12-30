@@ -3,6 +3,7 @@ LANGS = ("en", "fr", "es", "de")
 current = "en"
 
 TEXT = {
+ "This configuration belongs to another key. Paste the public key shown here into Oracle, then copy the new preview.": ("Cette configuration correspond à une autre clé. Collez dans Oracle la clé publique affichée ici, puis recopiez le nouvel aperçu.", "Esta configuración pertenece a otra clave. Pega en Oracle la clave pública que ves aquí y copia la nueva vista previa.", "Diese Konfiguration gehört zu einem anderen Schlüssel. Füge den hier angezeigten öffentlichen Schlüssel bei Oracle ein und kopiere die neue Vorschau."),
  "Sorry, it looks like there is no capacity left.": (
   "Désolé, mais il nous semble qu'il n'y en a plus.",
   "Lo sentimos, parece que ya no queda capacidad.",

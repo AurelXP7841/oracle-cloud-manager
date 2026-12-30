@@ -1,4 +1,5 @@
 import sys
+import webbrowser
 from pathlib import Path
 
 import webview
@@ -57,8 +58,27 @@ class Api:
         return Path(r[0]).read_text() if r else None
 
     @safe
+    def open_oracle(self):
+        webbrowser.open("https://cloud.oracle.com/identity/domains/my-profile/api-keys")
+
+    @safe
+    def api_public_key(self):
+        return core.api_key()["public"]
+
+    @safe
+    def export_api_key(self):
+        cfg = core.load("account.bin", None)
+        private = cfg["key_content"] if cfg else core.api_key()["private"]
+        r = self._window.create_file_dialog(webview.SAVE_DIALOG, save_filename="oracle_api_key.pem")
+        if not r:
+            return None
+        path = Path(r if isinstance(r, str) else r[0])
+        path.write_bytes(private.encode())
+        return str(path)
+
+    @safe
     def connect(self, text, pem):
-        cfg = core.parse_config(text, pem)
+        cfg = core.parse_config(text, pem or core.api_key()["private"])
         cloud = core.Cloud(cfg)
         cloud.ads()  # vérifie que la connexion marche
         core.save("account.bin", cfg)

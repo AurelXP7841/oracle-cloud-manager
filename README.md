@@ -16,7 +16,7 @@ The executable is not code-signed, so Windows SmartScreen may show a warning. It
 - Create, view and export SSH keys
 
 ## Getting started
-Create an API key in the Oracle console, then follow the **Account** screen.
+Open **Account**: the app creates the API key, you paste its public part into the Oracle console, then paste the configuration preview back.
 
 ## Security
 - Credentials and keys are stored in `%APPDATA%\OracleCloudManager`, encrypted by Windows (DPAPI), and only sent to Oracle.
